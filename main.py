@@ -6,6 +6,11 @@ Antud projekti näol on tegemist lotopiletite(Bingo, Eurojackpot, Viking) genera
 Selleks tõmmatakse Eesti Loto(eestiloto.ee) lehelt soovitud loosimiste arv varasemaid tulemusi
 ning genereeritakse enimlevinud numbrite põhjal uued piletid.
 
+Autorid:
+
+    Elis Maarja Aardevälja
+    Martin Maasik
+
 """
 from jp_gui import *
 
