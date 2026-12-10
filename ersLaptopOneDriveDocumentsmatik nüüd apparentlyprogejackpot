@@ -1,0 +1,173 @@
+[1mdiff --git a/jp_gui.py b/jp_gui.py[m
+[1mindex 08c85dc..6ca5e2b 100644[m
+[1m--- a/jp_gui.py[m
+[1m+++ b/jp_gui.py[m
+[36m@@ -4,10 +4,11 @@[m [mimport tkinter as tk[m
+ # Pillow:  pip install pillow - piltide kasutamiseks[m
+ from PIL import Image[m
+ from jp_generator import *[m
+[31m-from jp_random import juhusliku_loterii_generaator[m
+[32m+[m[32mfrom jp_random import juhusliku_loterii_generaator, BINGO_VAHEMIKUD[m
+ from tkinter import messagebox[m
+ from jp_salvesta import *[m
+ from jp_statistika import *[m
+[32m+[m[32mimport threading[m
+ [m
+ """ konstandid """[m
+ THEME_BG = "#163d6d"[m
+[36m@@ -88,6 +89,12 @@[m [mclass Application:[m
+         self.label11.place(x=X*21, y=Y*360)[m
+         self.button4 = ctk.CTkButton(root, text='Statistika', command=self.on_button4, font=self.nupu_font, **NUPU_KUJUNDUS)[m
+         self.button4.place(x=X*18, y=Y*387)[m
+[32m+[m[41m        [m
+[32m+[m[32m        '''loading märk'''[m
+[32m+[m[32m        self.loading = ctk.CTkProgressBar(root, mode='interminate')[m
+[32m+[m[32m        self.loading.place(x=X*12, y=Y*99)[m
+[32m+[m[32m        self.loading.configure(width=X*150)[m
+[32m+[m[32m        self.loading.place_forget()[m
+ [m
+         """ Teksti sisend """[m
+         self.entry1 = ctk.CTkEntry(root, fg_color=VALGE, text_color=THEME_FG, font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE), corner_radius=3, width=X*54, height=Y*30)[m
+[36m@@ -224,14 +231,16 @@[m [mclass Application:[m
+         self.text39 = ctk.CTkTextbox(self.frame5, fg_color=TUMEHALL, font=self.nupu_font, **B_KUJUNDUS)[m
+         self.text39.place(x=X*165, y=Y*263)[m
+         [m
+[32m+[m[32m        #lihtsustan protsessi[m
+[32m+[m[41m        [m
+[32m+[m[32m        self.viking_väljad = [getattr(self, f'text{i}') for i in range(1, 8)][m
+[32m+[m[32m        self.euro_väljad = [getattr(self, f'text{i}') for i in range(8, 15)][m
+[32m+[m[32m        self.bingo_väljad = [getattr(self, f'text{i}') for i in range(15, 40)][m
+[32m+[m[41m        [m
+[32m+[m[41m                [m
+     def tühjenda_väljad(self):[m
+[31m-        self.text1.delete(0.0, 'end')[m
+[31m-        self.text2.delete(0.0, 'end')[m
+[31m-        self.text3.delete(0.0, 'end')[m
+[31m-        self.text4.delete(0.0, 'end')[m
+[31m-        self.text5.delete(0.0, 'end')[m
+[31m-        self.text6.delete(0.0, 'end')[m
+[31m-        self.text7.delete(0.0, 'end')[m
+[32m+[m[32m        for väli in self.viking_väljad + self.euro_väljad + self.bingo_väljad:[m
+[32m+[m[32m            väli.delete(0.0, 'end')[m
+     [m
+     def loe_loosimiste_arv(self):[m
+         '''Loeb loosimiste arvu tühjalt väljalt ja kontrollib seda. Vea korral tagastab None'''[m
+[36m@@ -250,6 +259,17 @@[m [mclass Application:[m
+         väljad = [self.text1, self.text2, self.text3, self.text4, self.text5, self.text6, self.text7][m
+         numbrid = [väli.get('0.0', 'end').strip() for väli in väljad][m
+         return numbrid [:6], numbrid[6:][m
+[32m+[m[41m    [m
+[32m+[m[32m    def loe_väljad(self, väljad):[m
+[32m+[m[32m        '''Loeb tekstiväljadest numbrid ja tagastab need'''[m
+[32m+[m[32m        numbrid = [][m
+[32m+[m[41m        [m
+[32m+[m[32m        for väli in väljad:[m
+[32m+[m[32m            väärtus = väli.get('0.0', 'end').strip()[m
+[32m+[m[41m            [m
+[32m+[m[32m            if väärtus:[m
+[32m+[m[32m                numbrid += [int(väärtus)][m
+[32m+[m[32m        return numbrid[m
+ [m
+     def on_button1(self):[m
+         """ Loto generaatori nupp """[m
+[36m@@ -257,24 +277,94 @@[m [mclass Application:[m
+         arv = self.loe_loosimiste_arv()[m
+         if arv is None:[m
+             return[m
+[32m+[m[41m        [m
+[32m+[m[32m        '''käivitame laadimise'''[m
+[32m+[m[32m        self.button1.configure(state='disabled')[m
+[32m+[m[32m        self.loading.place(x=X*18, y=Y*430)[m
+[32m+[m[32m        self.loading.start()[m
+[32m+[m[41m        [m
+[32m+[m[32m        '''käivitame genereerimise'''[m
+[32m+[m[32m        threading.Thread(target=self.genereeri_taustal, args = (arv,), daemon = True).start()[m
+[32m+[m[41m    [m
+[32m+[m[32m    def genereeri_taustal(self, arv):[m
+[32m+[m[32m        '''Genereerib numbrid taustal'''[m
+         try:[m
+[31m-            tulemused(arv, self)[m
+[32m+[m[32m            viking, euro, bingo = tulemused(arv)[m
+[32m+[m[41m            [m
+         except Exception as viga:[m
+[31m-            messagebox.showerror('LotoGen', f'Numbrite hankimine ebaõnnestus: {viga}')[m
+[32m+[m[32m            self.root.after(0, self.lõpeta_laadimine)[m
+[32m+[m[32m            self.root.after(0, lambda: messagebox.showerror('LotoGen', f'Numbrite genereerimine ebaõnnestus: {viga}'))[m
+             return[m
+[31m-        põhi, lisa = self.loe_pilet()[m
+[31m-        salvesta_pilet('Viking', 'Statistika', põhi, lisa)[m
+[32m+[m[41m        [m
+[32m+[m[32m        self.root.after(0, lambda: self.näita_tulemusi(viking, euro, bingo))[m
+[32m+[m[41m        [m
+[32m+[m[32m    def näita_tulemusi(self, viking, euro, bingo):[m
+[32m+[m[32m        '''Kuvab genereeritud numbrid'''[m
+[32m+[m[41m        [m
+[32m+[m[32m        try:[m
+[32m+[m[32m            self.tühjenda_väljad()[m
+[32m+[m[32m            for väli, nr in zip(self.viking_väljad, viking):[m
+[32m+[m[32m                väli.insert('end', str(nr))[m
+[32m+[m
+[32m+[m[32m            for väli, nr in zip(self.euro_väljad, euro):[m
+[32m+[m[32m                väli.insert('end', str(nr))[m
+[32m+[m
+[32m+[m[32m            for väli, nr in zip(self.bingo_väljad, bingo):[m
+[32m+[m[32m                väli.insert('end', str(nr))[m
+[32m+[m[41m                [m
+[32m+[m[32m            salvesta_pilet('Viking', 'Statistika', viking[:6], viking[6:])[m
+[32m+[m[32m            salvesta_pilet('Eurojackpot', 'Statistika', euro[:5], euro[5:])[m
+[32m+[m[32m            salvesta_pilet('Bingo', 'Statistika', bingo, [])[m
+[32m+[m[41m            [m
+[32m+[m[32m        except Exception as viga:[m
+[32m+[m[32m            messagebox.showerror('LotoGen', f'Tulemuste kuvamine ebaõnnestus: {viga}')[m
+[32m+[m[32m        finally:[m
+[32m+[m[32m            self.lõpeta_laadimine()[m
+[32m+[m[41m            [m
+[32m+[m[32m    def genereerimise_viga(self, viga):[m
+[32m+[m[32m        '''kuvab vea'''[m
+[32m+[m[32m        messagebox.showerror('LotoGen', f'Numbrite hankimine ebaõnnestus: {viga}')[m
+[32m+[m[32m        self.lõpeta_laadimine()[m
+[32m+[m[41m        [m
+[32m+[m[32m    def lõpeta_laadimine(self):[m
+[32m+[m[32m        '''lõpetab laadimise'''[m
+[32m+[m[32m        self.loading.stop()[m
+[32m+[m[32m        self.loading.place_forget()[m
+[32m+[m[32m        self.button1.configure(state='normal')[m
+[32m+[m
+     [m
+     def on_button2(self):[m
+         """ Juhusliku kombinatsiooni genereerimise nupp """[m
+[32m+[m[32m        #Viking[m
+         põhi = juhusliku_loterii_generaator(1, 48, 6)[m
+         lisa = juhusliku_loterii_generaator(1, 5, 1)[m
+[31m-        väljad = [self.text1, self.text2, self.text3, self.text4, self.text5, self.text6, self.text7][m
+[32m+[m[41m        [m
+[32m+[m[32m        #Eurojackpot[m
+[32m+[m[32m        euro_põhi = juhusliku_loterii_generaator(1, 50, 5)[m
+[32m+[m[32m        euro_lisa = juhusliku_loterii_generaator(1, 12, 2)[m
+[32m+[m[41m        [m
+[32m+[m[32m        #Bingo[m
+[32m+[m[32m        bingo_B = juhusliku_loterii_generaator(1, 15, 5)[m
+[32m+[m[32m        bingo_I = juhusliku_loterii_generaator(16, 30, 5)[m
+[32m+[m[32m        bingo_N = juhusliku_loterii_generaator(31, 45, 5)[m
+[32m+[m[32m        bingo_G = juhusliku_loterii_generaator(46, 60, 5)[m
+[32m+[m[32m        bingo_O = juhusliku_loterii_generaator(61, 75, 5)[m
+[32m+[m[32m        bingo = bingo_B + bingo_I + bingo_N + bingo_G + bingo_O[m
+[32m+[m[41m        [m
+[32m+[m[32m        #kustutame vanad numbrid ja paneme uued[m
+         self.tühjenda_väljad()[m
+[31m-        for väli, nr in zip(väljad, põhi + lisa):[m
+[32m+[m[32m        for väli, nr in zip(self.viking_väljad, põhi + lisa):[m
+             väli.insert('end', str(nr))[m
+         salvesta_pilet('Viking', 'Juhuslik', põhi, lisa)[m
+         [m
+[32m+[m[32m        for väli, nr in zip(self.euro_väljad, euro_põhi + euro_lisa):[m
+[32m+[m[32m            väli.insert('end', str(nr))[m
+[32m+[m[32m        salvesta_pilet('Eurojackpot', 'Juhuslik', euro_põhi, euro_lisa)[m
+[32m+[m[41m        [m
+[32m+[m[32m        for väli, nr in zip(self.bingo_väljad, bingo):[m
+[32m+[m[32m            väli.insert('end', str(nr))[m
+[32m+[m[32m        salvesta_pilet('Bingo', 'Juhuslik', bingo, [])[m
+[32m+[m[41m        [m
+ [m
+     def on_button3(self):[m
+         """ Tulemuse võrdlemise nupp viimase lotoga """[m
