@@ -9,6 +9,7 @@ from tkinter import messagebox
 from jp_salvesta import *
 from jp_statistika import *
 from jp_pdf_export import ekspordi_pdf
+from jp_scraper import *
 import threading
 
 """ konstandid """
@@ -22,10 +23,11 @@ HELEHALL = "#eec1c9"
 TUMEHALL = "#c9707f"
 TUMELILLA = "#281c5e"
 THEME_FONT_FAMILY = "Helvetica"
-THEME_FONT_SIZE = 12 
-X = 1.4		# <--- muutuja rakenduse laiuse muutmiseks
-Y = 1.4		# <--- muutuja rakenduse kõrguse muutmiseks
+THEME_FONT_SIZE = 10 
+X = 1.1		# <--- muutuja rakenduse laiuse muutmiseks
+Y = 1.1		# <--- muutuja rakenduse kõrguse muutmiseks
 MAX_LOOSIMISI = 50		# <--- suurim lubatud loosimiste arv
+ROHELINE = '#6fdc6f'
 
 NUPU_KUJUNDUS = {
     "fg_color": THEME_ACCENT,
@@ -96,7 +98,7 @@ class Application:
         self.button5.place(x=X*18, y=Y*457)
         
         '''loading märk'''
-        self.loading = ctk.CTkProgressBar(root, mode='interminate')
+        self.loading = ctk.CTkProgressBar(root, mode='interminate', width=X*100, height=8)
         self.loading.place(x=X*12, y=Y*99)
         self.loading.configure(width=X*150)
         self.loading.place_forget()
@@ -242,8 +244,17 @@ class Application:
         self.euro_väljad = [getattr(self, f'text{i}') for i in range(8, 15)]
         self.bingo_väljad = [getattr(self, f'text{i}') for i in range(15, 40)]
         
+        #jätame meelde algvärvid
+        
+        self.algvärvid = [getattr(self, f'text{i}').cget('fg_color') for i in range(1, 40)]
+     
+    def taasta_värvid(self):
+        #Paneb algsed värvid tagasi
+        for i in range(1, 40):
+            getattr(self, f'text{i}').configure(fg_color=self.algvärvid[i-1])
                 
     def tühjenda_väljad(self):
+        self.taasta_värvid()
         for väli in self.viking_väljad + self.euro_väljad + self.bingo_väljad:
             väli.delete(0.0, 'end')
     
@@ -287,9 +298,7 @@ class Application:
             return
         
         '''käivitame laadimise'''
-        self.button1.configure(state='disabled')
-        self.loading.place(x=X*18, y=Y*500)
-        self.loading.start()
+        self.alusta_laadimist()
         
         '''käivitame genereerimise'''
         threading.Thread(target=self.genereeri_taustal, args = (arv,), daemon = True).start()
@@ -300,8 +309,7 @@ class Application:
             viking, euro, bingo = tulemused(arv)
             
         except Exception as viga:
-            self.root.after(0, self.lõpeta_laadimine)
-            self.root.after(0, lambda: messagebox.showerror('LotoGen', f'Numbrite genereerimine ebaõnnestus: {viga}'))
+            self.root.after(0, self.genereerimise_viga, viga)
             return
         
         self.root.after(0, lambda: self.näita_tulemusi(viking, euro, bingo))
@@ -333,12 +341,20 @@ class Application:
         '''kuvab vea'''
         messagebox.showerror('LotoGen', f'Numbrite hankimine ebaõnnestus: {viga}')
         self.lõpeta_laadimine()
+    
+    def alusta_laadimist(self):
+        '''Keelab nupud ja näitab laadimisriba'''
+        for nupp in (self.button1, self.button2, self.button3, self.button4):
+            nupp.configure(state='disabled')
+        self.loading.place(relx=1.0, x=-X*24, y=Y*6, anchor='ne')
+        self.loading.start()
         
     def lõpeta_laadimine(self):
         '''lõpetab laadimise'''
         self.loading.stop()
         self.loading.place_forget()
-        self.button1.configure(state='normal')
+        for nupp in (self.button1, self.button2, self.button3, self.button4):
+            nupp.configure(state='normal')
 
     
     def on_button2(self):
@@ -375,19 +391,52 @@ class Application:
         
 
     def on_button3(self):
-        """ Tulemuse võrdlemise nupp viimase lotoga """
-        pass
+        """ Kontrolli nupp: ühtivate numbrite taust läheb roheliseks """
+        self.alusta_laadimist()
+        threading.Thread(target=self.kontrolli_taustal, daemon=True).start()
+
+    def kontrolli_taustal(self):
+        '''Hangib viimase loosimise numbrid taustal'''
+        try:
+            loositud = [[int(n) for n in tulemuste_koguja(1, viking_id, 'põhinumbrid')], [int(n) for n in tulemuste_koguja(1, viking_id, 'lisanumbrid')], [int(n) for n in tulemuste_koguja(1, eurojackpot_id, 'põhinumbrid')], [int(n) for n in tulemuste_koguja(1, eurojackpot_id, 'lisanumbrid')], [int(n) for n in tulemuste_koguja(1, bingo_id)],]
+        except Exception as viga:
+            self.root.after(0, self.genereerimise_viga, viga)
+            return
+        self.root.after(0, self.näita_kontrolli, loositud)
+
+    def näita_kontrolli(self, loositud):
+        '''Värvib ühtivad numbrid roheliseks'''
+        self.taasta_värvid()
+        kontrollid = [(self.viking_väljad[:6], loositud[0]), (self.viking_väljad[6:], loositud[1]), (self.euro_väljad[:5], loositud[2]), (self.euro_väljad[5:], loositud[3]), (self.bingo_väljad, loositud[4]),]
+        õigeid = 0
+        for väljad, numbrid in kontrollid:
+            for väli in väljad:
+                tekst = väli.get('0.0', 'end').strip()
+                if tekst.isdigit() and int(tekst) in numbrid:
+                    väli.configure(fg_color=ROHELINE)
+                    õigeid += 1
+        self.lõpeta_laadimine()
+        messagebox.showinfo('LotoGen', f'Ühtivaid numbreid: {õigeid}')
     
     def on_button4(self):
         '''Statistika nupp'''
         arv = self.loe_loosimiste_arv()
         if arv is None:
             return
+        self.alusta_laadimist()
+        threading.Thread(target=self.statistika_taustal, args=(arv,), daemon=True).start()
+        
+    def statistika_taustal(self, arv):
         try:
             tulemus = sagedasemad(arv)
         except Exception as viga:
-            messagebox.showerror('LotoGen', f'Andmete hankimine ebaõnnestus: {viga}')
+            self.root.after(0, self.genereerimise_viga, viga)
             return
+        self.root.after(0, self.näita_statistikat, tulemus)
+    
+    def näita_statistikat(self, tulemus):
+        '''Näitab aknas'''
+        self.lõpeta_laadimine()
         read = [f'{nr} - {kord} korda' for nr, kord in tulemus]
         messagebox.showinfo('Enim esinenud Vikingi numbrid', '\n'.join(read))
         
