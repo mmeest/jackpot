@@ -18,6 +18,7 @@ Rakendus mis genereerib varasemate loosimiste põhjal Bingo, Vikingi ja Eurojack
 - [Alfaversioon](#alfa)
 - [Beetaversioon](#beeta)
 - [Võimalik edasiarendus](#võimalik-edasiarendus)
+- [AI kasutus](#ai-kasutus)
 - [Arendusprotsess](#arendusprotsess)
 
 ## Lühikirjeldus
@@ -152,6 +153,13 @@ Beeta versioon on täiendatud ka Bingo ja Eurojackpot loteriidega.
 * Random loterii piletite genereerija
 * Võimalus võrrelda oma piletit viimase loosimisega(kas oleks võitnud?)
 * Genereeritud numbrite salvestamine ja lugemine (CSV) faili
+
+## AI kasutus
+
+* Eesti Loto loehelt mängude ID-de leidmisel
+* Uute pakettide õppimisel
+* .PDF ekspordis pulkdiagrammi loomisel
+* Lehel kasutatud laadimise animatsiooni loomisel
 
 ## Arendusprotsess
 
