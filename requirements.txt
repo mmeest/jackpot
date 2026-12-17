@@ -1,5 +1,5 @@
-customthinker
+customtkinter
 pillow
 requests
-Beautyful Soup
+beautifulsoup4
 reportlab
