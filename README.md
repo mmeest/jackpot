@@ -9,6 +9,7 @@
 Rakendus mis genereerib varasemate loosimiste põhjal Bingo, Vikingi ja Eurojackpoti pileti. Kirjutatud Pythonis.
 
 ## Sisukord
+- [Paigaldus](#paigaldus)
 - [Lühikirjeldus](#lühikirjeldus)
 - [Failistruktuur](#failistruktuur)
 - [Funktsionaalsus](#funktsionaalsus)
@@ -20,6 +21,24 @@ Rakendus mis genereerib varasemate loosimiste põhjal Bingo, Vikingi ja Eurojack
 - [Võimalik edasiarendus](#võimalik-edasiarendus)
 - [AI kasutus](#ai-kasutus)
 - [Arendusprotsess](#arendusprotsess)
+
+## Paigaldus
+
+Lae repo alla ning paigalda vajalikud teegid käsuga:
+
+```Python
+pip install -r requirements.txt
+```
+
+See paigaldab vajalikud teegid
+
+| Teek | Kasutus |
+|-|-|
+| customtkinter | kasutajaliides |
+| pillow | piltide kuvamine |
+| requests | Eesti Loto andmete küsimine |
+| beautifulsoup4 | scraper |
+| reportlab | PDF eksport |
 
 ## Lühikirjeldus
 
