@@ -40,7 +40,7 @@ See paigaldab vajalikud teegid
 | beautifulsoup4 | scraper |
 | reportlab | PDF eksport |
 
-Käivitamine failist main.py
+Käivitamine failist **main.py**
 
 ## Lühikirjeldus
 
