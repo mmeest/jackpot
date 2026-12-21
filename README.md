@@ -40,6 +40,8 @@ See paigaldab vajalikud teegid
 | beautifulsoup4 | scraper |
 | reportlab | PDF eksport |
 
+Käivitamine failist main.py
+
 ## Lühikirjeldus
 
 Antud rakendus loeb Eesti Loto lehelt ette antud loodimiste arvu <br>
