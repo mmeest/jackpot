@@ -22,6 +22,7 @@ Rakendus mis genereerib varasemate loosimiste põhjal Bingo, Vikingi ja Eurojack
 - [AI kasutus](#ai-kasutus)
 - [Arendusprotsess](#arendusprotsess)
 
+
 ## Paigaldus
 
 Lae repo alla ning paigalda vajalikud teegid käsuga:
@@ -40,7 +41,10 @@ See paigaldab vajalikud teegid
 | beautifulsoup4 | scraper |
 | reportlab | PDF eksport |
 
+
 Käivitamine failist **main.py**
+
+
 
 ## Lühikirjeldus
 
